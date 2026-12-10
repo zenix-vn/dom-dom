@@ -9,23 +9,33 @@ export const metadata: Metadata = {
   icons: {
     icon: [
       {
-        url: "/games/typing/favicon-32x32.png",
+        url: "/icon-64.png",
+        type: "image/png",
+        sizes: "64x64",
+      },
+      {
+        url: "/icon-48.png",
+        type: "image/png",
+        sizes: "48x48",
+      },
+      {
+        url: "/icon-32.png",
         type: "image/png",
         sizes: "32x32",
       },
       {
-        url: "/games/typing/favicon-16x16.png",
+        url: "/icon-16.png",
         type: "image/png",
         sizes: "16x16",
       },
       {
-        url: "/games/typing/favicon.ico",
+        url: "/favicon.ico",
         type: "image/x-icon",
       },
     ],
     apple: [
       {
-        url: "/games/typing/apple-touch-icon.png",
+        url: "/icon-180.png",
         type: "image/png",
         sizes: "180x180",
       },

@@ -4,6 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Luyện gõ phím — Đồi Đom Đóm</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="/games/typing/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/games/typing/favicon-16x16.png" />
+    <link rel="shortcut icon" href="/games/typing/favicon.ico" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/games/typing/apple-touch-icon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -42,6 +46,7 @@
       .brand { display: flex; align-items: center; gap: 12px; justify-content: center; margin-bottom: 8px; }
       .brand .bee { width: 54px; height: 54px; object-fit: contain; filter: drop-shadow(0 4px 10px rgba(0,0,0,.35)); }
       .brand h1 { font-family: "Baloo 2", system-ui, sans-serif; font-size: 34px; font-weight: 800; letter-spacing: 0; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.3); }
+      .tapgo-logo { width: 220px; height: auto; display: block; margin: 0 auto 4px; filter: drop-shadow(0 6px 18px rgba(0,0,0,.4)); }
       .sub { text-align: center; color: #cdd8f7; margin-bottom: 24px; font-size: 16px; font-weight: 500; }
 
       .btn { cursor: pointer; border: none; border-radius: 14px; font: inherit; font-weight: 700; padding: 12px 20px; transition: transform .12s ease, box-shadow .12s ease; }
@@ -50,6 +55,17 @@
       .btn--ghost { background: rgba(255,255,255,.08); color: #eaf0ff; border: 1px solid var(--line); }
 
       .levels { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 8px 0 18px; }
+      /* Màn chọn cấp/trò có thể rất dài (Tập gõ 22 cấp): cho danh sách cuộn trong panel,
+         tiêu đề và nút "Menu" luôn cố định, không bị tràn khuất ngoài màn hình. */
+      #screen-levels { max-height: 94dvh; display: flex; flex-direction: column; }
+      #screen-levels.hide { display: none !important; }
+      /* Giới hạn chiều cao list cấp = 94dvh trừ header+sub+button+padding (~240px) */
+      #screen-levels #levelPick { overflow-y: auto; max-height: calc(94dvh - 240px); min-height: 80px; overscroll-behavior: contain; padding-right: 6px; padding-bottom: 8px; margin-bottom: 0; }
+      #screen-levels #levelPick::-webkit-scrollbar { width: 6px; }
+      #screen-levels #levelPick::-webkit-scrollbar-track { background: rgba(255,255,255,.06); border-radius: 6px; }
+      #screen-levels #levelPick::-webkit-scrollbar-thumb { background: rgba(255,255,255,.42); border-radius: 6px; }
+      #screen-levels #levelPick::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,.68); }
+      #screen-levels .row { flex: 0 0 auto; padding-top: 14px; }
       .level { text-align: left; cursor: pointer; border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; background: rgba(255,255,255,.04); transition: .15s; display: flex; gap: 12px; align-items: center; }
       .level:hover { border-color: var(--yellow); background: rgba(255,210,61,.10); transform: translateY(-2px); }
       .level .ic { position: relative; width: 44px; height: 44px; flex: 0 0 44px; display: grid; place-items: center; border-radius: 12px; overflow: hidden; background: linear-gradient(160deg, var(--g1, #5AC8FA), var(--g2, #0A84FF)); box-shadow: inset 0 1px 1px rgba(255,255,255,.5), inset 0 -3px 6px rgba(0,0,0,.22), 0 4px 10px rgba(0,0,0,.28); }
@@ -58,12 +74,64 @@
       .level .t { font-family: "Baloo 2", system-ui, sans-serif; font-weight: 700; font-size: 17px; color: #ffffff; letter-spacing: .2px; }
       .level .d { font-size: 13.5px; color: #b7c4ec; font-weight: 500; margin-top: 1px; }
       .level .lv { margin-left: auto; font-family: "Baloo 2", system-ui, sans-serif; font-size: 13.5px; color: var(--yellow); font-weight: 700; white-space: nowrap; }
+      /* Locked level */
+      .level.locked { opacity: .55; cursor: not-allowed; }
+      .level.locked:hover { border-color: var(--line); background: rgba(255,255,255,.04); transform: none; }
+      .level.locked .t { color: #8899cc; }
+      .level.locked .d { color: #667099; }
+      .level.locked .lv { color: #667099; }
+      /* Done badge */
+      .lv-done { width: 20px; height: 20px; background: var(--green); border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 800; color: #0a2e1a; flex-shrink: 0; margin-left: 6px; }
+      /* Completed level subtle green tint */
+      .level.done { border-color: rgba(52,224,127,.25); }
+      .level.done:hover { border-color: rgba(52,224,127,.55); background: rgba(52,224,127,.06); }
 
       .row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+      /* Sân chơi "bắt đom đóm" — chữ cái bay từ dưới lên trên */
+      .catch-field { position: relative; min-height: clamp(260px, 36vh, 360px); margin: 6px 0 12px; border-radius: 24px; overflow: hidden;
+        background: linear-gradient(180deg, rgba(255,255,255,.03), rgba(124,92,255,.10)); border: 1px solid rgba(255,255,255,.12); }
+      .catch-field::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 30% 20%, rgba(255,255,255,.14), transparent 28%), radial-gradient(circle at 70% 80%, rgba(255,255,255,.10), transparent 24%); pointer-events: none; }
+      /* Vạch "nguy hiểm": trò bay lên ở mép trên, trò rơi xuống ở mép dưới */
+      .catch-field.dtop::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 46px; background: linear-gradient(180deg, rgba(255,93,108,.22), transparent); border-bottom: 1px dashed rgba(255,140,150,.35); pointer-events: none; }
+      .catch-field.dbottom::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 46px; background: linear-gradient(0deg, rgba(255,93,108,.22), transparent); border-top: 1px dashed rgba(255,140,150,.35); pointer-events: none; }
+      .catch-field.miss { animation: fieldShake .3s; }
+      @keyframes fieldShake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
+
+      /* Vật thể mang chữ bay qua sân (đom đóm / sao băng / bong bóng / mưa từ) */
+      .mover { position: absolute; top: 100%; display: grid; place-items: center; font-weight: 900; transform: translateX(-50%); will-change: top; }
+      .mover.up { animation: moveUp var(--dur, 7s) linear forwards; }
+      .mover.down { top: -18%; animation: moveDown var(--dur, 7s) linear forwards; }
+      .mover.drift { animation: moveUp var(--dur, 9s) linear forwards, sway 2.4s ease-in-out infinite; }
+      @keyframes moveUp { from { top: 100%; } to { top: -22%; } }
+      @keyframes moveDown { from { top: -18%; } to { top: 104%; } }
+      @keyframes sway { 0%,100% { margin-left: -10px; } 50% { margin-left: 10px; } }
+      .mover.caught { animation: none; opacity: 0; transform: translateX(-50%) scale(.25); transition: transform .18s ease, opacity .18s ease; }
+      .mover::after { content: ""; position: absolute; inset: -7px; border-radius: inherit; animation: ffGlow 1.1s ease-in-out infinite; pointer-events: none; }
+      @keyframes ffGlow { 0%,100% { opacity: .45; } 50% { opacity: 1; } }
+      .mover--fly { width: 62px; height: 62px; border-radius: 999px; font-size: 27px; text-transform: uppercase; color: #5a3d00;
+        background: radial-gradient(circle at 35% 30%, #fff7c4 0%, #ffd23d 48%, #ff8d3d 100%); box-shadow: 0 0 22px rgba(255,210,61,.6), inset 0 -3px 6px rgba(0,0,0,.18); }
+      .mover--fly::after { box-shadow: 0 0 18px 6px rgba(255,220,90,.35); }
+      .mover--meteor { width: 58px; height: 58px; border-radius: 999px; font-size: 25px; text-transform: uppercase; color: #fff;
+        background: radial-gradient(circle at 35% 30%, #ffd0b0 0%, #ff6a3d 45%, #d62828 100%); box-shadow: 0 0 22px rgba(255,90,60,.55), inset 0 -3px 6px rgba(0,0,0,.2); }
+      .mover--meteor::after { box-shadow: 0 0 18px 6px rgba(255,110,70,.35); }
+      .mover--bubble { width: 60px; height: 60px; border-radius: 999px; font-size: 25px; text-transform: uppercase; color: #0b3a66; border: 1px solid rgba(255,255,255,.55);
+        background: radial-gradient(circle at 32% 28%, rgba(255,255,255,.95) 0%, rgba(150,220,255,.7) 45%, rgba(70,160,240,.5) 100%); box-shadow: 0 0 18px rgba(120,200,255,.45), inset 0 -3px 6px rgba(0,0,0,.1); }
+      .mover--bubble::after { box-shadow: 0 0 14px 5px rgba(150,210,255,.3); }
+      .mover--word { min-width: 74px; height: 40px; padding: 0 14px; border-radius: 14px; font-size: 20px; letter-spacing: 1px; color: #fff;
+        background: linear-gradient(180deg, #3a3f8f, #23265f); box-shadow: 0 6px 16px rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.18); }
+      .mover--word.active { outline: 2px solid #ffd23d; box-shadow: 0 0 18px rgba(255,210,61,.55); }
+      .mover--word::after { display: none; }
+      .mover--word .wok { color: #34e07f; }
+      .mover--word .wcur { color: #ffd23d; }
+      .prompt-copy { text-align: center; font-size: 14px; color: #cdd8f7; margin-bottom: 8px; }
+      .prompt-letter { text-align: center; font-size: 56px; font-weight: 900; letter-spacing: 3px; color: #ffd23d; text-shadow: 0 0 18px rgba(255,210,61,.4); }
 
       /* Màn chơi: bỏ thẻ nền, để các thành phần nổi trực tiếp trên bầu trời */
       #screen-game { background: transparent; border: none; box-shadow: none; backdrop-filter: none; width: min(1060px, 97vw); padding: 4px 8px; }
       .hud { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; max-width: 56%; margin: 0 auto 0; }
+      .hud[data-cols="3"] { grid-template-columns: repeat(3, 1fr); max-width: 46%; }
+      .hud .stat.hide { display: none !important; }
       /* Mỗi ô HUD dùng nguyên ảnh button thiết kế làm nền; icon đã nằm sẵn bên trái ảnh. */
       .hud .stat { position: relative; display: flex; align-items: center; aspect-ratio: 600 / 260; padding: 0 5% 0 33%; color: #fff;
         background-repeat: no-repeat; background-position: 50%; background-size: 100% 100%; filter: drop-shadow(0 8px 14px rgba(0,0,0,.32)); }
@@ -75,6 +143,10 @@
       .stat--streak { background-image: url('/games/typing/pill-streak.png'); }
       .stat--wpm { background-image: url('/games/typing/pill-wpm.png'); }
       .stat--time { background-image: url('/games/typing/pill-time.png'); }
+      /* Ô "Mạng" (mode Game) — không có ảnh pill riêng, tự vẽ nền */
+      .stat--lives { background-image: none; background: linear-gradient(180deg, #ff7a9c, #ff4d6d); border-radius: 16px; padding: 0 8%; justify-content: center;
+        box-shadow: inset 0 1px 1px rgba(255,255,255,.5), inset 0 -3px 6px rgba(0,0,0,.22), 0 4px 10px rgba(0,0,0,.28); }
+      .stat--lives .v { letter-spacing: 1px; }
       #timeBar { position: relative; height: 16px; border-radius: 99px; background: rgba(18,18,72,.55); box-shadow: inset 0 2px 4px rgba(0,0,0,.45), inset 0 0 0 2px rgba(255,255,255,.12); margin: 10px 0 12px; }
       #timeFill { height: 100%; width: 100%; border-radius: 99px; background: linear-gradient(90deg,#34e07f,#9be84f,#ffd23d,#ff8a3d,#ff5d6c); box-shadow: inset 0 2px 2px rgba(255,255,255,.5); transition: width .3s linear; }
       #timeStar { position: absolute; top: 50%; left: 100%; transform: translate(-50%,-50%); font-size: 22px; filter: drop-shadow(0 2px 3px rgba(0,0,0,.45)); transition: left .3s linear; pointer-events: none; }
@@ -100,8 +172,13 @@
 
       .big-score { text-align: center; font-size: 56px; font-weight: 900; color: var(--yellow); text-shadow: 0 0 24px rgba(255,200,60,.5); }
       .resgrid { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin: 14px 0 18px; }
-      .nameRow { display: flex; gap: 10px; justify-content: center; margin: 6px 0 18px; }
-      .nameRow input { font: inherit; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,.06); color: #fff; outline: none; }
+      .nameRow { display: flex; flex-direction: column; gap: 8px; align-items: center; margin: 6px 0 14px; }
+      .nameRow input { font: inherit; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,.06); color: #fff; outline: none; width: 100%; box-sizing: border-box; }
+      .nameRow input:focus { border-color: var(--accent); background: rgba(255,255,255,.10); }
+      .pinRow { display: flex; gap: 8px; align-items: center; width: 100%; }
+      #pinInput { text-align: center; letter-spacing: 6px; font-size: 20px; font-weight: 700; max-width: 140px; flex: 0 0 auto; }
+      .pinLabel { font-size: 12px; color: var(--muted); flex: 1; }
+      .nameHint { font-size: 12px; min-height: 16px; text-align: center; transition: color .2s; }
 
       table.lb { width: 100%; border-collapse: collapse; font-size: 14px; }
       table.lb th, table.lb td { padding: 9px 10px; text-align: left; border-bottom: 1px solid var(--line); }
@@ -177,10 +254,117 @@
       .note-ic svg { width: 14px; height: 14px; filter: drop-shadow(0 1px 1px rgba(0,0,0,.2)); }
       .mute { position: fixed; top: 14px; right: 16px; z-index: 5; cursor: pointer; background: rgba(255,255,255,.08); border:1px solid var(--line); color:#fff; border-radius: 10px; padding: 6px 10px; font-size: 14px; }
 
+      /* ── Blade hướng dẫn — slide lên từ dưới màn hình ── */
+      .tip-blade {
+        position: fixed; bottom: 0; left: 50%; z-index: 28;
+        width: min(380px, 90vw);
+        transform: translateX(-50%) translateY(110%);
+        transition: transform 0.48s cubic-bezier(.34,1.45,.64,1);
+        filter: drop-shadow(0 -12px 36px rgba(80,40,160,.65));
+        cursor: pointer; pointer-events: none;
+      }
+      .tip-blade.visible {
+        transform: translateX(-50%) translateY(0);
+        pointer-events: auto;
+      }
+      .tip-blade img { width: 100%; height: auto; display: block; }
+
+      /* ── Mobile notice (ẩn trên desktop, hiện trên mobile) ── */
+      .mobile-note {
+        display: none; text-align: center;
+        background: rgba(255,210,61,.10); border: 1px solid rgba(255,210,61,.28);
+        border-radius: 14px; padding: 9px 16px; font-size: 13px;
+        color: #ffe082; font-weight: 600; margin: 6px 0 2px;
+      }
+
+      /* ── Responsive mobile ≤640px ── */
+      @media (max-width: 640px) {
+        /* Layout */
+        .wrap { padding: 0; align-items: flex-start; overflow-y: auto; }
+        body { overflow: auto; }
+
+        /* Panel chung */
+        .panel {
+          width: 100%; border-radius: 0; border-left: none; border-right: none;
+          padding: 20px 14px 28px; min-height: 100dvh;
+        }
+
+        /* Màn chính */
+        .tapgo-logo { width: 138px; }
+        .sub { font-size: 13px; margin-bottom: 12px; }
+        #levelList { grid-template-columns: 1fr; gap: 9px; }
+        .desktop-note { font-size: 12px; margin-top: 12px; }
+
+        /* Màn chọn cấp → 1 cột, cuộn tốt */
+        #screen-levels { max-height: 100dvh; }
+        #screen-levels #levelPick {
+          max-height: calc(100dvh - 195px);
+          grid-template-columns: 1fr;
+          gap: 8px;
+        }
+        .level { padding: 11px 12px; gap: 10px; }
+        .level .ic { width: 40px; height: 40px; flex: 0 0 40px; border-radius: 10px; }
+        .level .t { font-size: 15px; }
+        .level .d { font-size: 12px; }
+
+        /* Buttons */
+        .btn { padding: 12px 14px; font-size: 14px; }
+        .row { gap: 8px; }
+
+        /* Nút mute → xuống góc dưới phải để không đè HUD */
+        .mute { top: auto; bottom: 16px; right: 16px; }
+
+        /* Màn chơi */
+        #screen-game {
+          width: 100%; padding: 8px 12px 72px; min-height: 100dvh;
+          background: rgba(14,18,72,.6); border: none; box-shadow: none;
+          backdrop-filter: blur(10px); border-radius: 0;
+        }
+        .hud, .hud[data-cols="3"], .hud[data-cols="4"] {
+          grid-template-columns: repeat(3, 1fr);
+          max-width: 100%; gap: 6px; margin-bottom: 4px;
+        }
+        #handsWrap { display: none; }
+        #keyboard { display: none; }
+        .legend { display: none; }
+        .mobile-note { display: block; }
+        .prompt {
+          font-size: clamp(22px, 6.5vw, 38px);
+          padding: 10px 12px; max-width: 100%; margin: 6px auto 4px;
+        }
+        .ime-hint { font-size: 12.5px; padding: 6px 14px; max-width: 100%; }
+        .typebox { font-size: 16px; padding: 12px; max-width: 100%; }
+        .combo { font-size: 14px; }
+        #timeBar { margin: 6px 0 8px; }
+
+        /* Modal */
+        .modal { padding: 12px; align-items: flex-end; }
+        .modal-card {
+          width: 100%; max-width: 100%; border-radius: 24px 24px 20px 20px;
+          padding: 22px 16px 20px;
+        }
+        .modal-card h2 { font-size: 18px; }
+        .modal-card .big-score { font-size: 36px; }
+        .modal-card .resgrid { gap: 8px; }
+        .modal-card .resgrid .v { font-size: 17px; }
+        .pinRow { flex-wrap: wrap; gap: 6px; }
+        #pinInput { max-width: 120px; }
+        .pinLabel { font-size: 11px; }
+        .modal-card .row .btn { flex: 1; padding: 12px 10px; font-size: 13.5px; }
+
+        /* Start popup */
+        .start-pop { max-width: 100%; }
+        .start-pop img { border-radius: 16px; }
+
+        /* Leaderboard */
+        table.lb { font-size: 13px; }
+        table.lb th, table.lb td { padding: 8px 6px; }
+      }
+
       /* Linh vật hai bên (rồng & cú) */
       .mascot { position: fixed; top: 22%; width: min(18vw, 230px); z-index: 1; pointer-events: none; filter: drop-shadow(0 14px 26px rgba(0,0,0,.4)); animation: bob 5s ease-in-out infinite; }
-      .mascot--left { left: 1.5%; }
-      .mascot--right { right: 1.5%; animation-delay: 1.2s; }
+      .mascot--left { left: calc(50vw - 430px - min(18vw, 230px) + 16px); }
+      .mascot--right { right: calc(50vw - 430px - min(18vw, 230px) + 16px); animation-delay: 1.2s; }
       @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
       @media (max-width: 1180px) { .mascot { display: none; } }
 
@@ -201,8 +385,7 @@
       .modal-card .resgrid .stat { background: rgba(255,255,255,.06); border: 1px solid var(--line); border-radius: 14px; padding: 8px 6px; }
       .modal-card .resgrid .k { font-size: 11px; color: var(--muted); font-weight: 700; }
       .modal-card .resgrid .v { font-size: 20px; font-weight: 800; }
-      .modal-card .nameRow { margin: 4px 0 16px; }
-      .modal-card .nameRow input { flex: 1; min-width: 0; }
+      .modal-card .nameRow { margin: 4px 0 12px; }
       .modal-card .row .btn { flex: 1; }
     </style>
   </head>
@@ -213,28 +396,40 @@
     <button class="mute" id="muteBtn" title="Bật/tắt âm">🔊</button>
     <div class="wrap">
       <section class="panel" id="screen-start">
-        <div class="brand"><img class="bee" src="/games/typing/domdom-icon.png" alt="" onerror="this.style.display='none'" /><h1>Luyện gõ phím</h1></div>
+        <div class="brand"><img class="tapgo-logo" src="/tapgo-logo.png" alt="TapGo – Tập Gõ Phím" /></div>
         <p class="sub">Gõ thật nhanh và chính xác — giữ chuỗi <b>streak</b> 🔥 để nhân điểm!</p>
         <div class="levels" id="levelList"></div>
         <div class="row">
           <button class="btn btn--ghost" id="guideBtn">🖐️ Hướng dẫn đặt tay</button>
           <button class="btn btn--ghost" id="toLeaderboard">🏆 Bảng xếp hạng</button>
         </div>
-        <p class="desktop-note"><span class="note-ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="11" rx="2"/><path d="M2 20h20"/></svg></span>Dùng bàn phím máy tính. <b>Cấp 1–5</b> hãy tắt bộ gõ tiếng Việt; <b>Cấp 6–7</b> bật lại để gõ dấu.</p>
+        <p class="desktop-note"><span class="note-ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="11" rx="2"/><path d="M2 20h20"/></svg></span>Dùng bàn phím máy tính. Khi học chữ cái &amp; tiếng Anh hãy <b>tắt</b> bộ gõ tiếng Việt; chỉ <b>bật</b> ở 2 cấp tiếng Việt cuối để gõ dấu.</p>
+      </section>
+
+      <!-- CHỌN CẤP (cho Tập gõ & Thử thách) -->
+      <section class="panel hide" id="screen-levels">
+        <div class="brand"><span class="bee" id="levelsIcon" style="font-size:40px">✍️</span><h1 id="levelsTitle">Tập gõ</h1></div>
+        <p class="sub" id="levelsSub">Chọn một cấp để bắt đầu — đi từ dễ tới khó.</p>
+        <div class="levels" id="levelPick"></div>
+        <div class="row">
+          <button class="btn btn--ghost" id="levelsBack">← Menu</button>
+        </div>
       </section>
 
       <section class="panel hide" id="screen-game">
-        <div class="hud">
-          <div class="stat stat--score"><div class="tx"><div class="k">Điểm</div><div class="v" id="hScore">0</div></div></div>
-          <div class="stat stat--streak"><div class="tx"><div class="k">Streak</div><div class="v" id="hStreak">0<small>×<span id="hMult">1.0</span></small></div></div></div>
-          <div class="stat stat--wpm"><div class="tx"><div class="k">WPM</div><div class="v" id="hWpm">0</div></div></div>
-          <div class="stat stat--time"><div class="tx"><div class="k">Thời gian</div><div class="v" id="hTime">60<small>s</small></div></div></div>
+        <div class="hud" id="hud">
+          <div class="stat stat--score" data-stat="score"><div class="tx"><div class="k">Điểm</div><div class="v" id="hScore">0</div></div></div>
+          <div class="stat stat--streak" data-stat="streak"><div class="tx"><div class="k">Streak</div><div class="v" id="hStreak">0<small>×<span id="hMult">1.0</span></small></div></div></div>
+          <div class="stat stat--wpm" data-stat="wpm"><div class="tx"><div class="k">WPM</div><div class="v" id="hWpm">0</div></div></div>
+          <div class="stat stat--time" data-stat="time"><div class="tx"><div class="k">Thời gian</div><div class="v" id="hTime">60<small>s</small></div></div></div>
+          <div class="stat stat--lives hide" data-stat="lives"><div class="tx"><div class="k" id="hLivesK">Mạng</div><div class="v" id="hLives">❤️❤️❤️</div></div></div>
         </div>
         <div id="timeBar"><div id="timeFill"></div><div id="timeStar">⭐</div></div>
         <div class="prompt" id="prompt"></div>
         <div class="ime-hint" id="imeHint"></div>
         <input class="typebox" id="typebox" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Gõ vào đây…" />
         <div class="combo" id="comboMsg"></div>
+        <div class="mobile-note">⌨️ Kết nối bàn phím Bluetooth hoặc USB để tập gõ</div>
         <div id="handsWrap" aria-hidden="true">
           <img id="hands" src="/games/typing/hands.png" alt="" onerror="this.style.display='none'" />
           <div id="fingerGlow"></div>
@@ -252,16 +447,14 @@
 
 
       <section class="panel hide" id="screen-lb">
-        <div class="title">🏆 Bảng xếp hạng</div>
+        <div class="title">🏆 Bảng xếp hạng toàn server</div>
         <div class="tabs" id="lbTabs">
-          <button class="tab active" data-m="total">🏅 Tổng điểm</button>
-          <button class="tab" data-m="best">⭐ Kỷ lục</button>
-          <button class="tab" data-m="acc">🎯 Chính xác</button>
+          <button class="tab active" data-m="wpm">⚡ Top WPM</button>
         </div>
         <div id="lbBody"></div>
         <div class="row" style="margin-top:16px">
           <button class="btn btn--ghost" id="lbBack">← Quay lại</button>
-          <button class="btn btn--ghost" id="lbClear">🗑 Xoá</button>
+          <button class="btn btn--ghost" id="lbClear" style="opacity:.5;font-size:12px">Xoá local</button>
         </div>
       </section>
 
@@ -291,8 +484,8 @@
         </div>
         <p class="home-extra">👍 Hai <b>ngón cái</b> đặt nhẹ lên phím <b>Space</b>. Mỗi ngón chỉ phụ trách các phím <b>cùng màu</b> (xem chú thích khi chơi).</p>
         <div class="guide-note">
-          <div class="gn">⌨️ <b>Cấp 1–5 (chữ cái &amp; tiếng Anh):</b> hãy <b>TẮT</b> bộ gõ tiếng Việt — Unikey/EVKey chuyển <b>V → E</b> (hoặc nhấn <b>Ctrl + Shift</b>). Nếu không, gõ "as" có thể ra "á".</div>
-          <div class="gn">🇻🇳 <b>Cấp 6–7 (tiếng Việt):</b> hãy <b>BẬT</b> bộ gõ tiếng Việt (Telex/VNI) để gõ được dấu.</div>
+          <div class="gn">⌨️ <b>Các cấp chữ cái &amp; tiếng Anh:</b> hãy <b>TẮT</b> bộ gõ tiếng Việt — Unikey/EVKey chuyển <b>V → E</b> (hoặc nhấn <b>Ctrl + Shift</b>). Nếu không, gõ "as" có thể ra "á".</div>
+          <div class="gn">🇻🇳 <b>Hai cấp tiếng Việt cuối:</b> hãy <b>BẬT</b> bộ gõ tiếng Việt (Telex/VNI) để gõ được dấu.</div>
         </div>
         <div class="row">
           <button class="btn btn--primary" id="guideDone">Đã hiểu, bắt đầu! 🚀</button>
@@ -315,12 +508,17 @@
           <h2 id="endTitle">Hoàn thành!</h2>
           <div class="big-score" id="overScore">0</div>
           <div class="resgrid">
-            <div class="stat"><div class="k">WPM</div><div class="v" id="rWpm">0</div></div>
+            <div class="stat"><div class="k" id="rWpmK">WPM</div><div class="v" id="rWpm">0</div></div>
             <div class="stat"><div class="k">Chính xác</div><div class="v" id="rAcc">0<small>%</small></div></div>
             <div class="stat"><div class="k">Streak</div><div class="v" id="rStreak">0</div></div>
           </div>
-          <div class="nameRow">
-            <input id="nameInput" maxlength="14" placeholder="Tên của bé" />
+          <div class="nameRow" id="nameRow">
+            <input id="nameInput" maxlength="20" placeholder="Biệt danh của bạn" autocomplete="nickname" />
+            <div class="pinRow" id="pinRow">
+              <input id="pinInput" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="current-password" />
+              <span class="pinLabel">PIN 4 số — lần đầu tự đặt, lần sau nhập lại để đăng nhập</span>
+            </div>
+            <div class="nameHint" id="nameHint"></div>
           </div>
           <div class="row">
             <button class="btn btn--primary" id="nextLevelBtn">🚀 Lên cấp</button>
@@ -329,6 +527,11 @@
         </div>
       </div>
     </div>
+    <!-- Blade hướng dẫn — slide lên từ dưới, tap để đóng -->
+    <div id="tipBlade" class="tip-blade" aria-hidden="true">
+      <img src="/games/typing/luu-y.png" alt="Lưu ý nhé!" />
+    </div>
+
     <script type="module" src="./src/main.ts"></script>
   </body>
 </html>
